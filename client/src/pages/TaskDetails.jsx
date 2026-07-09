@@ -67,6 +67,7 @@ const TaskDetails = () => {
   const isCreator = user && task.createdBy && task.createdBy._id === user._id;
   const isAssignee = user && task.assignedUsers && task.assignedUsers.some((u) => u._id === user._id);
   const canEdit = isManager || isCreator || isAssignee;
+  const isTeamMember = user && user.role === 'Team Member';
 
   // Status updates
   const handleStatusChange = async (newStatus) => {
@@ -82,6 +83,15 @@ const TaskDetails = () => {
 
   // Checklist updates
   const handleToggleChecklist = async (itemIndex) => {
+    // Frontend validation: Only allow Team Members to toggle items assigned to them
+    if (isTeamMember) {
+      const item = task.checklist[itemIndex];
+      if (item.assignedMember && item.assignedMember._id !== user._id) {
+        toast.error('You can only update your own checklist items');
+        return;
+      }
+    }
+
     const updatedChecklist = task.checklist.map((item, idx) =>
       idx === itemIndex ? { ...item, isCompleted: !item.isCompleted } : item
     );
@@ -275,42 +285,52 @@ const TaskDetails = () => {
             {/* List */}
             <div className="space-y-3 mb-5">
               {task.checklist && task.checklist.length > 0 ? (
-                task.checklist.map((item, idx) => (
-                  <div
-                    key={item._id || idx}
-                    className="flex flex-col gap-2 p-3 rounded-2xl bg-slate-55/50 dark:bg-slate-850 border border-slate-200/10 text-sm"
-                  >
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-3 cursor-pointer flex-1 py-1">
-                        <input
-                          type="checkbox"
-                          checked={item.isCompleted}
-                          onChange={() => handleToggleChecklist(idx)}
-                          className="rounded border-slate-355 text-blue-600 focus:ring-blue-500 h-5 w-5"
-                        />
-                        <span className={`font-medium transition-all ${item.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''}`}>
-                          {item.text}
-                        </span>
-                      </label>
-                      {canEdit && (
-                        <button
-                          onClick={() => handleDeleteChecklist(idx)}
-                          className="text-red-500 dark:text-red-400 hover:text-red-600 hover:scale-105 p-1 transition-all"
-                        >
-                          <FiTrash2 className="h-4.5 w-4.5" />
-                        </button>
-                      )}
-                    </div>
-                    {item.assignedMember && (
+                task.checklist.map((item, idx) => {
+                  // Check if current user can toggle this item
+                  // User can only toggle if item is assigned to them OR if they are a Team Leader/Admin
+                  const isAssignedToUser = item.assignedMember && (
+                    item.assignedMember._id === user._id || 
+                    item.assignedMember._id?.toString() === user._id?.toString() ||
+                    item.assignedMember.toString() === user._id?.toString()
+                  );
+                  const canToggleItem = isManager || isAssignedToUser;
+                  
+                  return (
+                    <div
+                      key={item._id || idx}
+                      className="flex flex-col gap-2 p-3 rounded-2xl bg-slate-55/50 dark:bg-slate-850 border border-slate-200/10 text-sm"
+                    >
+                      <div className="flex items-center justify-between">
+                        <label className={`flex items-center gap-3 ${canToggleItem ? 'cursor-pointer' : 'cursor-default'} flex-1 py-1`}>
+                          <input
+                            type="checkbox"
+                            checked={item.isCompleted}
+                            onChange={() => handleToggleChecklist(idx)}
+                            disabled={!canToggleItem}
+                            className={`rounded border-slate-355 text-blue-600 focus:ring-blue-500 h-5 w-5 ${!canToggleItem ? 'opacity-50 cursor-not-allowed' : ''}`}
+                          />
+                          <span className={`font-medium transition-all ${item.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''}`}>
+                            {item.text}
+                          </span>
+                        </label>
+                        {!isTeamMember && canEdit && (
+                          <button
+                            onClick={() => handleDeleteChecklist(idx)}
+                            className="text-red-500 dark:text-red-400 hover:text-red-600 hover:scale-105 p-1 transition-all"
+                          >
+                            <FiTrash2 className="h-4.5 w-4.5" />
+                          </button>
+                        )}
+                      </div>
                       <div className="flex items-center gap-2 ml-8 text-xs text-slate-500 dark:text-slate-400">
                         <span className="font-semibold">Assigned to:</span>
                         <span className="font-medium text-blue-600 dark:text-blue-400">
-                          {item.assignedMember.username}
+                          {item.assignedMember ? item.assignedMember.username : 'Unassigned'}
                         </span>
                       </div>
-                    )}
-                  </div>
-                ))
+                    </div>
+                  );
+                })
               ) : (
                 <div className="text-xs text-slate-400 dark:text-slate-500 italic py-2">
                   No checklist items defined.

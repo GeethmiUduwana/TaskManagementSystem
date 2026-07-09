@@ -30,6 +30,15 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
 
+  // Validation errors
+  const [errors, setErrors] = useState({
+    title: '',
+    description: '',
+    dueDate: '',
+    assignedUsers: '',
+    checklist: ''
+  });
+
   useEffect(() => {
     const fetchUsers = async () => {
       try {
@@ -154,14 +163,69 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim() || !dueDate) {
-      toast.error('Title and Due Date are required.');
+    
+    // Clear previous errors
+    setErrors({
+      title: '',
+      description: '',
+      dueDate: '',
+      assignedUsers: '',
+      checklist: ''
+    });
+
+    // Validate Title
+    if (!title.trim()) {
+      setErrors(prev => ({ ...prev, title: 'Task title is required.' }));
+      return;
+    }
+    if (title.trim().length > 100) {
+      setErrors(prev => ({ ...prev, title: 'Task title cannot exceed 100 characters.' }));
+      return;
+    }
+
+    // Validate Description
+    if (!description.trim()) {
+      setErrors(prev => ({ ...prev, description: 'Description is required.' }));
+      return;
+    }
+    if (description.trim().length < 10) {
+      setErrors(prev => ({ ...prev, description: 'Description must be at least 10 characters.' }));
+      return;
+    }
+
+    // Validate Due Date
+    if (!dueDate) {
+      setErrors(prev => ({ ...prev, dueDate: 'Due date is required.' }));
+      return;
+    }
+    const selectedDate = new Date(dueDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (selectedDate < today) {
+      setErrors(prev => ({ ...prev, dueDate: 'Due date cannot be in the past.' }));
+      return;
+    }
+
+    // Validate Assigned Users
+    if (assignedUsers.length === 0) {
+      setErrors(prev => ({ ...prev, assignedUsers: 'Please assign at least one team member.' }));
+      return;
+    }
+
+    // Validate Checklist
+    if (checklist.length === 0) {
+      setErrors(prev => ({ ...prev, checklist: 'Please add at least one checklist item.' }));
+      return;
+    }
+    const hasEmptyChecklistItem = checklist.some(item => !item.text.trim());
+    if (hasEmptyChecklistItem) {
+      setErrors(prev => ({ ...prev, checklist: 'Checklist item cannot be empty.' }));
       return;
     }
 
     const taskData = {
-      title,
-      description,
+      title: title.trim(),
+      description: description.trim(),
       dueDate,
       priority,
       status,
@@ -205,20 +269,22 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
               placeholder="Task Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all-300"
+              className={`w-full px-4 py-3 rounded-xl border bg-white/40 dark:bg-slate-900/40 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all-300 ${errors.title ? 'border-red-500' : 'border-slate-200 dark:border-slate-800'}`}
             />
+            {errors.title && <p className="text-xs text-red-500 mt-1">{errors.title}</p>}
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Description</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Description *</label>
             <textarea
               placeholder="Describe the task details..."
               rows="3"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all-300"
+              className={`w-full px-4 py-3 rounded-xl border bg-white/40 dark:bg-slate-900/40 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all-300 ${errors.description ? 'border-red-500' : 'border-slate-200 dark:border-slate-800'}`}
             />
+            {errors.description && <p className="text-xs text-red-500 mt-1">{errors.description}</p>}
           </div>
 
           {/* Core grid */}
@@ -230,10 +296,12 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
               <input
                 type="date"
                 required
+                min={new Date().toISOString().split('T')[0]}
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all-300"
+                className={`w-full px-4 py-3 rounded-xl border bg-white/40 dark:bg-slate-900/40 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all-300 ${errors.dueDate ? 'border-red-500' : 'border-slate-200 dark:border-slate-800'}`}
               />
+              {errors.dueDate && <p className="text-xs text-red-500 mt-1">{errors.dueDate}</p>}
             </div>
 
             {/* Estimated Hours */}
@@ -319,8 +387,8 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
 
           {/* Assigned Users Checklist */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Assign Members</label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-48 overflow-y-auto p-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Assign Members *</label>
+            <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-48 overflow-y-auto p-1 ${errors.assignedUsers ? 'border-2 border-red-500 rounded-xl' : ''}`}>
               {allUsers.map((u) => (
                 <label
                   key={u._id}
@@ -354,6 +422,7 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
                 </label>
               ))}
             </div>
+            {errors.assignedUsers && <p className="text-xs text-red-500 mt-1">{errors.assignedUsers}</p>}
           </div>
 
           {/* Attachment upload */}
@@ -388,7 +457,7 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
 
           {/* Checklist management */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Checklist Items</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Checklist Items *</label>
             <div className="flex gap-2 mb-3">
               <input
                 type="text"
@@ -396,7 +465,7 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
                 value={newChecklistItem}
                 onChange={(e) => setNewChecklistItem(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddChecklistItem(); } }}
-                className="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all-300 text-sm"
+                className={`flex-1 px-4 py-3 rounded-xl border bg-white/40 dark:bg-slate-900/40 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all-300 text-sm ${errors.checklist ? 'border-red-500' : 'border-slate-200 dark:border-slate-800'}`}
               />
               <button
                 type="button"
@@ -456,6 +525,7 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
                 <p className="text-xs text-slate-400 dark:text-slate-500 italic p-1">No checklist items added.</p>
               )}
             </div>
+            {errors.checklist && <p className="text-xs text-red-500 mt-1">{errors.checklist}</p>}
           </div>
 
           {/* Footer Submit Buttons */}

@@ -10,15 +10,62 @@ const Login = () => {
   const { login, loading } = useContext(AuthContext);
   const navigate = useNavigate();
 
+  // Email validation function
+  const validateEmail = (email) => {
+    // Trim leading and trailing spaces
+    const trimmedEmail = email.trim();
+    
+    // Check if email is empty
+    if (!trimmedEmail) {
+      return { isValid: false, error: 'Email is required.' };
+    }
+    
+    // Check if email contains spaces
+    if (trimmedEmail !== email) {
+      return { isValid: false, error: 'Email cannot contain spaces.' };
+    }
+    
+    // Check if email contains any whitespace
+    if (/\s/.test(email)) {
+      return { isValid: false, error: 'Email cannot contain spaces.' };
+    }
+    
+    // Validate Gmail format with regex: ^[A-Za-z0-9._-]+@gmail\.com$
+    const gmailRegex = /^[A-Za-z0-9._-]+@gmail\.com$/;
+    if (!gmailRegex.test(email)) {
+      // Check if it ends with @gmail.com
+      if (!email.endsWith('@gmail.com')) {
+        return { isValid: false, error: 'Please enter a valid Gmail address ending with @gmail.com.' };
+      }
+      // If it ends with @gmail.com but doesn't match regex, it has invalid characters
+      return { isValid: false, error: 'Email can only contain English letters, numbers, dots (.), underscores (_), and hyphens (-).' };
+    }
+    
+    return { isValid: true, error: null };
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate email if it looks like an email (contains @)
+    if (email.includes('@')) {
+      const emailValidation = validateEmail(email);
+      if (!emailValidation.isValid) {
+        toast.error(emailValidation.error);
+        return;
+      }
+    }
+    
     if (!email || !password) {
       toast.error('Please enter email/username and password');
       return;
     }
 
+    // Convert email to lowercase before submitting if it's an email
+    const normalizedEmail = email.includes('@') ? email.toLowerCase().trim() : email;
+
     try {
-      await login(email, password);
+      await login(normalizedEmail, password);
       toast.success('Welcome back!');
       navigate('/');
     } catch (err) {

@@ -170,14 +170,53 @@ export const getTaskById = async (req, res) => {
 export const createTask = async (req, res) => {
   const { title, description, dueDate, priority, category, tags, estimatedHours, assignedUsers, checklist, attachmentLink } = req.body;
 
-  if (!title || !dueDate) {
-    return res.status(400).json({ success: false, message: 'Please provide task title and due date' });
+  // Backend validation for required fields
+  
+  // Validate Title
+  if (!title || !title.trim()) {
+    return res.status(400).json({ success: false, message: 'Task title is required.' });
+  }
+  if (title.trim().length > 100) {
+    return res.status(400).json({ success: false, message: 'Task title cannot exceed 100 characters.' });
+  }
+
+  // Validate Description
+  if (!description || !description.trim()) {
+    return res.status(400).json({ success: false, message: 'Description is required.' });
+  }
+  if (description.trim().length < 10) {
+    return res.status(400).json({ success: false, message: 'Description must be at least 10 characters.' });
+  }
+
+  // Validate Due Date
+  if (!dueDate) {
+    return res.status(400).json({ success: false, message: 'Due date is required.' });
+  }
+  const selectedDate = new Date(dueDate);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (selectedDate < today) {
+    return res.status(400).json({ success: false, message: 'Due date cannot be in the past.' });
+  }
+
+  // Validate Assigned Users
+  if (!assignedUsers || assignedUsers.length === 0) {
+    return res.status(400).json({ success: false, message: 'Please assign at least one team member.' });
+  }
+
+  // Validate Checklist
+  if (!checklist || checklist.length === 0) {
+    return res.status(400).json({ success: false, message: 'Please add at least one checklist item.' });
+  }
+  const hasEmptyChecklistItem = checklist.some(item => !item.text || !item.text.trim());
+  if (hasEmptyChecklistItem) {
+    return res.status(400).json({ success: false, message: 'Checklist item cannot be empty.' });
   }
 
   try {
     const task = new Task({
-      title,
-      description,
+      title: title.trim(),
+      description: description.trim(),
       dueDate,
       priority: priority || 'Medium',
       category: category || 'General',
@@ -284,7 +323,22 @@ export const updateTask = async (req, res) => {
       const oldStatus = task.status;
 
       if (status) task.status = status;
-      if (checklist) task.checklist = checklist;
+      
+      // Backend validation: Team Members can only update checklist items assigned to them
+      if (checklist) {
+        const validatedChecklist = checklist.map((item) => {
+          // If item has an assignedMember, verify it's the current user
+          if (item.assignedMember && item.assignedMember.toString() !== req.user._id.toString()) {
+            // Revert to original state if not assigned to this user
+            const originalItem = task.checklist.find(original => 
+              original.text === item.text || original._id?.toString() === item._id?.toString()
+            );
+            return originalItem || item;
+          }
+          return item;
+        });
+        task.checklist = validatedChecklist;
+      }
 
       await task.save();
 

@@ -1,7 +1,6 @@
 import React, { useState, useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { AuthProvider, AuthContext } from './context/AuthContext.jsx';
-import { ThemeProvider } from './context/ThemeContext.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import Navbar from './components/Navbar.jsx';
@@ -54,7 +53,7 @@ const MainLayout = () => {
   }
 
   return (
-    <div className="min-h-screen gradient-bg-light dark:gradient-bg-dark transition-all duration-300">
+    <div className="min-h-screen gradient-bg-light transition-all duration-300">
       {/* Desktop Sidebar */}
       <Sidebar />
 
@@ -135,51 +134,49 @@ const MainLayout = () => {
 
 const App = () => {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <Router>
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+    <AuthProvider>
+      <Router>
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
 
-            {/* Protected Routes */}
-            <Route element={<ProtectedRoute />}>
-              <Route element={<MainLayout />}>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/tasks" element={<Tasks />} />
-                <Route path="/tasks/:id" element={<TaskDetails />} />
-                <Route element={<ProtectedRoute allowedRoles={['Admin', 'Team Leader']} />}>
-                  <Route path="/teams" element={<Teams />} />
-                </Route>
-                <Route path="/profile" element={<Profile />} />
-                {/* Admin-only Routes */}
-                <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
-                  <Route path="/admin" element={<AdminPanel />} />
-                </Route>
+          {/* Protected Routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<MainLayout />}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/tasks" element={<Tasks />} />
+              <Route path="/tasks/:id" element={<TaskDetails />} />
+              <Route element={<ProtectedRoute allowedRoles={['Admin', 'Team Leader']} />}>
+                <Route path="/teams" element={<Teams />} />
+              </Route>
+              <Route path="/profile" element={<Profile />} />
+              {/* Admin-only Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+                <Route path="/admin" element={<AdminPanel />} />
               </Route>
             </Route>
+          </Route>
 
-            {/* Fallback Catch-All */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Router>
+          {/* Fallback Catch-All */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Router>
 
-        {/* Global Toast Container */}
-        <ToastContainer
-          position="top-right"
-          autoClose={3000}
-          hideProgressBar={false}
-          newestOnTop
-          closeOnClick
-          rtl={false}
-          pauseOnFocusLoss
-          draggable
-          pauseOnHover
-          theme="colored"
-        />
-      </AuthProvider>
-    </ThemeProvider>
+      {/* Global Toast Container */}
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="colored"
+      />
+    </AuthProvider>
   );
 };
 

@@ -264,7 +264,7 @@ const Teams = () => {
               {teamMembers.map((member) => (
                 <div
                   key={member._id}
-                  className="glass-effect rounded-3xl p-6 border border-slate-200/20 hover:translate-y-[-2px] transition-all-300"
+                  className="rounded-3xl p-6 border border-blue-300 bg-gradient-to-br from-blue-50 to-blue-100 shadow-lg hover:translate-y-[-2px] hover:shadow-xl transition-all-300 flex flex-col h-full"
                 >
                   {/* Profile Section */}
                   <div className="flex items-center gap-4 mb-5">
@@ -280,8 +280,8 @@ const Teams = () => {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-extrabold text-base leading-tight truncate">{member.username}</h3>
-                      <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
+                      <h3 className="font-extrabold text-base leading-tight truncate text-blue-900">{member.username}</h3>
+                      <div className="flex items-center gap-1.5 text-xs text-blue-600 mt-1">
                         <FiMail className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{member.email}</span>
                       </div>
@@ -289,34 +289,34 @@ const Teams = () => {
                   </div>
 
                   {/* Task Stats */}
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="bg-slate-100/50 dark:bg-slate-800/40 rounded-xl p-3 text-center border border-slate-200/10">
-                      <div className="flex items-center justify-center gap-1 text-xs text-slate-500 mb-1">
+                  <div className="grid grid-cols-3 gap-3 mb-4">
+                    <div className="bg-white rounded-xl p-3 text-center border border-blue-200 shadow-sm">
+                      <div className="flex items-center justify-center gap-1 text-xs text-blue-600 mb-1">
                         <FiClock className="h-3 w-3" />
                         <span className="font-semibold">Pending</span>
                       </div>
-                      <p className="text-xl font-extrabold text-orange-500">{member.taskStats.pending}</p>
+                      <p className="text-xl font-extrabold text-blue-700">{member.taskStats.pending}</p>
                     </div>
-                    <div className="bg-slate-100/50 dark:bg-slate-800/40 rounded-xl p-3 text-center border border-slate-200/10">
-                      <div className="flex items-center justify-center gap-1 text-xs text-slate-500 mb-1">
+                    <div className="bg-white rounded-xl p-3 text-center border border-blue-200 shadow-sm">
+                      <div className="flex items-center justify-center gap-1 text-xs text-blue-600 mb-1">
                         <FiActivity className="h-3 w-3" />
                         <span className="font-semibold">In Progress</span>
                       </div>
-                      <p className="text-xl font-extrabold text-blue-500">{member.taskStats.inProgress}</p>
+                      <p className="text-xl font-extrabold text-blue-700">{member.taskStats.inProgress}</p>
                     </div>
-                    <div className="bg-slate-100/50 dark:bg-slate-800/40 rounded-xl p-3 text-center border border-slate-200/10">
-                      <div className="flex items-center justify-center gap-1 text-xs text-slate-500 mb-1">
+                    <div className="bg-white rounded-xl p-3 text-center border border-blue-200 shadow-sm">
+                      <div className="flex items-center justify-center gap-1 text-xs text-blue-600 mb-1">
                         <FiCheckCircle className="h-3 w-3" />
                         <span className="font-semibold">Completed</span>
                       </div>
-                      <p className="text-xl font-extrabold text-green-500">{member.taskStats.completed}</p>
+                      <p className="text-xl font-extrabold text-blue-700">{member.taskStats.completed}</p>
                     </div>
                   </div>
 
-                  {/* Total Tasks */}
-                  <div className="mt-4 pt-4 border-t border-slate-200/10 flex items-center justify-between">
-                    <span className="text-xs text-slate-500 font-semibold">Total Tasks</span>
-                    <span className="text-sm font-extrabold text-slate-800 dark:text-slate-200">{member.taskStats.total}</span>
+                  {/* Total Tasks - Always at bottom */}
+                  <div className="mt-auto pt-4 border-t border-blue-200 flex items-center justify-between">
+                    <span className="text-xs text-blue-600 font-semibold">Total Tasks</span>
+                    <span className="text-sm font-extrabold text-blue-900">{member.taskStats.total}</span>
                   </div>
                 </div>
               ))}

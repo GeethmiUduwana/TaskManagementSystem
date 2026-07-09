@@ -20,6 +20,40 @@ const Profile = () => {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
 
+  // Email validation function
+  const validateEmail = (email) => {
+    // Trim leading and trailing spaces
+    const trimmedEmail = email.trim();
+    
+    // Check if email is empty
+    if (!trimmedEmail) {
+      return { isValid: false, error: 'Email is required.' };
+    }
+    
+    // Check if email contains spaces
+    if (trimmedEmail !== email) {
+      return { isValid: false, error: 'Email cannot contain spaces.' };
+    }
+    
+    // Check if email contains any whitespace
+    if (/\s/.test(email)) {
+      return { isValid: false, error: 'Email cannot contain spaces.' };
+    }
+    
+    // Validate Gmail format with regex: ^[A-Za-z0-9._-]+@gmail\.com$
+    const gmailRegex = /^[A-Za-z0-9._-]+@gmail\.com$/;
+    if (!gmailRegex.test(email)) {
+      // Check if it ends with @gmail.com
+      if (!email.endsWith('@gmail.com')) {
+        return { isValid: false, error: 'Please enter a valid Gmail address ending with @gmail.com.' };
+      }
+      // If it ends with @gmail.com but doesn't match regex, it has invalid characters
+      return { isValid: false, error: 'Email can only contain English letters, numbers, dots (.), underscores (_), and hyphens (-).' };
+    }
+    
+    return { isValid: true, error: null };
+  };
+
   useEffect(() => {
     if (user) {
       setUsername(user.username || '');
@@ -72,12 +106,20 @@ const Profile = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate email
+    const emailValidation = validateEmail(email);
+    if (!emailValidation.isValid) {
+      toast.error(emailValidation.error);
+      return;
+    }
+    
     if (!username || !email) {
       toast.error('Username and Email are required.');
       return;
     }
 
-    const updateData = { username, email, profilePicture };
+    const updateData = { username, email: email.toLowerCase().trim(), profilePicture };
     if (password) {
       if (password.length < 6) {
         toast.error('Password must be at least 6 characters.');

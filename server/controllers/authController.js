@@ -8,6 +8,40 @@ const generateToken = (id) => {
   });
 };
 
+// Email validation function for backend
+const validateEmail = (email) => {
+  // Trim leading and trailing spaces
+  const trimmedEmail = email.trim();
+  
+  // Check if email is empty
+  if (!trimmedEmail) {
+    return { isValid: false, error: 'Email is required.' };
+  }
+  
+  // Check if email contains spaces
+  if (trimmedEmail !== email) {
+    return { isValid: false, error: 'Email cannot contain spaces.' };
+  }
+  
+  // Check if email contains any whitespace
+  if (/\s/.test(email)) {
+    return { isValid: false, error: 'Email cannot contain spaces.' };
+  }
+  
+  // Validate Gmail format with regex: ^[A-Za-z0-9._-]+@gmail\.com$
+  const gmailRegex = /^[A-Za-z0-9._-]+@gmail\.com$/;
+  if (!gmailRegex.test(email)) {
+    // Check if it ends with @gmail.com
+    if (!email.endsWith('@gmail.com')) {
+      return { isValid: false, error: 'Please enter a valid Gmail address ending with @gmail.com.' };
+    }
+    // If it ends with @gmail.com but doesn't match regex, it has invalid characters
+    return { isValid: false, error: 'Email can only contain English letters, numbers, dots (.), underscores (_), and hyphens (-).' };
+  }
+  
+  return { isValid: true, error: null };
+};
+
 // @desc    Register a new user
 // @route   POST /api/auth/register
 // @access  Public
@@ -15,6 +49,15 @@ export const registerUser = async (req, res) => {
   const { username, email, password, role } = req.body;
 
   try {
+    // Backend email validation
+    const emailValidation = validateEmail(email);
+    if (!emailValidation.isValid) {
+      return res.status(400).json({
+        success: false,
+        message: emailValidation.error,
+      });
+    }
+
     const userExists = await User.findOne({ $or: [{ email }, { username }] });
 
     if (userExists) {
@@ -28,7 +71,7 @@ export const registerUser = async (req, res) => {
     // For this app, let's allow setting the role dynamically during registration for ease of setup/demo.
     const user = await User.create({
       username,
-      email,
+      email: email.toLowerCase().trim(),
       password,
       role: role || 'Team Member',
     });
@@ -121,7 +164,19 @@ export const updateUserProfile = async (req, res) => {
 
     if (user) {
       user.username = req.body.username || user.username;
-      user.email = req.body.email || user.email;
+      
+      // Validate email if it's being updated
+      if (req.body.email && req.body.email !== user.email) {
+        const emailValidation = validateEmail(req.body.email);
+        if (!emailValidation.isValid) {
+          return res.status(400).json({
+            success: false,
+            message: emailValidation.error,
+          });
+        }
+        user.email = req.body.email.toLowerCase().trim();
+      }
+      
       if (req.body.profilePicture !== undefined) {
         user.profilePicture = req.body.profilePicture;
       }

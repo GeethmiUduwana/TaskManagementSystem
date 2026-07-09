@@ -12,8 +12,50 @@ const Register = () => {
   const { register, loading } = useContext(AuthContext);
   const navigate = useNavigate();
 
+  // Email validation function
+  const validateEmail = (email) => {
+    // Trim leading and trailing spaces
+    const trimmedEmail = email.trim();
+    
+    // Check if email is empty
+    if (!trimmedEmail) {
+      return { isValid: false, error: 'Email is required.' };
+    }
+    
+    // Check if email contains spaces
+    if (trimmedEmail !== email) {
+      return { isValid: false, error: 'Email cannot contain spaces.' };
+    }
+    
+    // Check if email contains any whitespace
+    if (/\s/.test(email)) {
+      return { isValid: false, error: 'Email cannot contain spaces.' };
+    }
+    
+    // Validate Gmail format with regex: ^[A-Za-z0-9._-]+@gmail\.com$
+    const gmailRegex = /^[A-Za-z0-9._-]+@gmail\.com$/;
+    if (!gmailRegex.test(email)) {
+      // Check if it ends with @gmail.com
+      if (!email.endsWith('@gmail.com')) {
+        return { isValid: false, error: 'Please enter a valid Gmail address ending with @gmail.com.' };
+      }
+      // If it ends with @gmail.com but doesn't match regex, it has invalid characters
+      return { isValid: false, error: 'Email can only contain English letters, numbers, dots (.), underscores (_), and hyphens (-).' };
+    }
+    
+    return { isValid: true, error: null };
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate email
+    const emailValidation = validateEmail(email);
+    if (!emailValidation.isValid) {
+      toast.error(emailValidation.error);
+      return;
+    }
+    
     if (!username || !email || !password) {
       toast.error('Please fill in all fields');
       return;
@@ -23,8 +65,11 @@ const Register = () => {
       return;
     }
 
+    // Convert email to lowercase before submitting
+    const normalizedEmail = email.toLowerCase().trim();
+
     try {
-      await register(username, email, password, role);
+      await register(username, normalizedEmail, password, role);
       toast.success('Registration successful! Welcome.');
       navigate('/');
     } catch (err) {
