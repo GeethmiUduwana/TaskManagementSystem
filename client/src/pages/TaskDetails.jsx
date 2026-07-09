@@ -278,26 +278,36 @@ const TaskDetails = () => {
                 task.checklist.map((item, idx) => (
                   <div
                     key={item._id || idx}
-                    className="flex items-center justify-between p-3 rounded-2xl bg-slate-55/50 dark:bg-slate-850 border border-slate-200/10 text-sm"
+                    className="flex flex-col gap-2 p-3 rounded-2xl bg-slate-55/50 dark:bg-slate-850 border border-slate-200/10 text-sm"
                   >
-                    <label className="flex items-center gap-3 cursor-pointer flex-1 py-1">
-                      <input
-                        type="checkbox"
-                        checked={item.isCompleted}
-                        onChange={() => handleToggleChecklist(idx)}
-                        className="rounded border-slate-355 text-blue-600 focus:ring-blue-500 h-5 w-5"
-                      />
-                      <span className={`font-medium transition-all ${item.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''}`}>
-                        {item.text}
-                      </span>
-                    </label>
-                    {canEdit && (
-                      <button
-                        onClick={() => handleDeleteChecklist(idx)}
-                        className="text-red-500 dark:text-red-400 hover:text-red-600 hover:scale-105 p-1 transition-all"
-                      >
-                        <FiTrash2 className="h-4.5 w-4.5" />
-                      </button>
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-3 cursor-pointer flex-1 py-1">
+                        <input
+                          type="checkbox"
+                          checked={item.isCompleted}
+                          onChange={() => handleToggleChecklist(idx)}
+                          className="rounded border-slate-355 text-blue-600 focus:ring-blue-500 h-5 w-5"
+                        />
+                        <span className={`font-medium transition-all ${item.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''}`}>
+                          {item.text}
+                        </span>
+                      </label>
+                      {canEdit && (
+                        <button
+                          onClick={() => handleDeleteChecklist(idx)}
+                          className="text-red-500 dark:text-red-400 hover:text-red-600 hover:scale-105 p-1 transition-all"
+                        >
+                          <FiTrash2 className="h-4.5 w-4.5" />
+                        </button>
+                      )}
+                    </div>
+                    {item.assignedMember && (
+                      <div className="flex items-center gap-2 ml-8 text-xs text-slate-500 dark:text-slate-400">
+                        <span className="font-semibold">Assigned to:</span>
+                        <span className="font-medium text-blue-600 dark:text-blue-400">
+                          {item.assignedMember.username}
+                        </span>
+                      </div>
                     )}
                   </div>
                 ))

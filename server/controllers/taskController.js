@@ -137,7 +137,8 @@ export const getTaskById = async (req, res) => {
     const task = await Task.findById(req.params.id)
       .populate('assignedUsers', 'username email role profilePicture')
       .populate('createdBy', 'username email role profilePicture')
-      .populate('comments.user', 'username email role profilePicture');
+      .populate('comments.user', 'username email role profilePicture')
+      .populate('checklist.assignedMember', 'username email role profilePicture');
 
     if (!task) {
       return res.status(404).json({ success: false, message: 'Task not found' });

@@ -26,6 +26,10 @@ const checklistItemSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  assignedMember: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+  },
 });
 
 const taskSchema = new mongoose.Schema(

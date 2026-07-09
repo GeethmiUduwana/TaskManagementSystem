@@ -23,31 +23,17 @@ export const getLeaderTeamMembers = async (req, res) => {
   try {
     console.log('Fetching team members for user:', req.user._id, 'Role:', req.user.role);
     
-    // Find tasks created by this leader to get assigned members
-    const tasks = await Task.find({ createdBy: req.user._id })
-      .select('assignedUsers');
+    // Find the team where this user is the leader
+    const team = await Team.findOne({ leader: req.user._id })
+      .populate('members', 'username email role profilePicture');
     
-    console.log('Found tasks created by this leader:', tasks.length);
+    if (!team) {
+      return res.json({ success: true, data: [] });
+    }
 
-    // Get all unique member IDs from tasks assigned by this leader
-    const memberIds = new Set();
-    tasks.forEach(task => {
-      if (task.assignedUsers && Array.isArray(task.assignedUsers)) {
-        task.assignedUsers.forEach(userId => {
-          memberIds.add(userId.toString());
-        });
-      }
-    });
+    console.log('Found team:', team.name, 'with members:', team.members.length);
 
-    // Convert to array
-    const memberIdsArray = Array.from(memberIds);
-    console.log('Unique member IDs from task assignments:', memberIdsArray);
-
-    // Fetch all members with their details
-    const members = await User.find({ _id: { $in: memberIdsArray } })
-      .select('username email role profilePicture');
-    
-    console.log('Fetched members:', members.length);
+    const members = team.members;
 
     // For each member, fetch their task counts
     const membersWithStats = await Promise.all(

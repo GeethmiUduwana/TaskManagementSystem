@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import API from '../services/api.js';
+import { AuthContext } from '../context/AuthContext.jsx';
 import { toast } from 'react-toastify';
 import { FiX, FiPlus, FiTrash2, FiUpload, FiLink } from 'react-icons/fi';
 
 const TaskModal = ({ isOpen, onClose, task, onSave }) => {
+  const { user } = useContext(AuthContext);
+  
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -30,8 +33,15 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const res = await API.get('/users');
-        setAllUsers(res.data);
+        // If user is Team Leader, fetch only team members
+        if (user && user.role === 'Team Leader') {
+          const res = await API.get('/teams/leader/members');
+          setAllUsers(res.data);
+        } else {
+          // Admin or other roles fetch all users
+          const res = await API.get('/users');
+          setAllUsers(res.data);
+        }
       } catch (err) {
         console.error('Failed to load users:', err.message);
       }
@@ -40,7 +50,7 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
     if (isOpen) {
       fetchUsers();
     }
-  }, [isOpen]);
+  }, [isOpen, user]);
 
   useEffect(() => {
     if (task) {
@@ -75,8 +85,15 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
 
   const handleAddChecklistItem = () => {
     if (!newChecklistItem.trim()) return;
-    setChecklist([...checklist, { text: newChecklistItem.trim(), isCompleted: false }]);
+    setChecklist([...checklist, { text: newChecklistItem.trim(), isCompleted: false, assignedMember: '' }]);
     setNewChecklistItem('');
+  };
+
+  const handleChecklistMemberChange = (idx, memberId) => {
+    const updated = checklist.map((item, i) =>
+      i === idx ? { ...item, assignedMember: memberId } : item
+    );
+    setChecklist(updated);
   };
 
   const handleRemoveChecklistItem = (index) => {
@@ -300,6 +317,45 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
 
           </div>
 
+          {/* Assigned Users Checklist */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Assign Members</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-48 overflow-y-auto p-1">
+              {allUsers.map((u) => (
+                <label
+                  key={u._id}
+                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer hover:bg-slate-100/40 dark:hover:bg-slate-850 transition-all ${
+                    assignedUsers.includes(u._id)
+                      ? 'border-blue-500 bg-blue-50/10'
+                      : 'border-slate-200/30 dark:border-slate-800'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={assignedUsers.includes(u._id)}
+                    onChange={() => handleCheckboxUser(u._id)}
+                    className="rounded border-slate-355 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                  />
+                  <div className="h-7 w-7 rounded-full bg-slate-300 flex items-center justify-center text-[10px] font-bold text-white overflow-hidden">
+                    {u.profilePicture ? (
+                      <img
+                        src={u.profilePicture.startsWith('http') ? u.profilePicture : `http://localhost:5000${u.profilePicture}`}
+                        alt={u.username}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      u.username.substring(0, 2).toUpperCase()
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold leading-tight">{u.username}</p>
+                    <span className="text-[9px] text-slate-400 capitalize">{u.role}</span>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+
           {/* Attachment upload */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Attachment URL or Local File Upload</label>
@@ -353,69 +409,52 @@ const TaskModal = ({ isOpen, onClose, task, onSave }) => {
             
             <div className="space-y-2 max-h-48 overflow-y-auto">
               {checklist.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-100/50 dark:bg-slate-850 border border-slate-200/20 text-sm">
-                  <div className="flex items-center gap-2.5">
-                    <input
-                      type="checkbox"
-                      checked={item.isCompleted}
-                      onChange={() => handleToggleChecklistItem(idx)}
-                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4.5 w-4.5"
-                    />
-                    <span className={item.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''}>
-                      {item.text}
-                    </span>
+                <div key={idx} className="flex flex-col gap-2 p-2.5 rounded-xl bg-slate-100/50 dark:bg-slate-850 border border-slate-200/20 text-sm">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={item.isCompleted}
+                        onChange={() => handleToggleChecklistItem(idx)}
+                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4.5 w-4.5"
+                      />
+                      <span className={item.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''}>
+                        {item.text}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveChecklistItem(idx)}
+                      className="text-red-500 dark:text-red-400 hover:text-red-600 hover:scale-105 p-1 rounded transition-all-300"
+                    >
+                      <FiTrash2 className="h-4 w-4" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveChecklistItem(idx)}
-                    className="text-red-500 dark:text-red-400 hover:text-red-600 hover:scale-105 p-1 rounded transition-all-300"
-                  >
-                    <FiTrash2 className="h-4 w-4" />
-                  </button>
+                  {assignedUsers.length > 0 && (
+                    <div className="flex items-center gap-2 ml-7">
+                      <label className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">Assign to:</label>
+                      <select
+                        value={item.assignedMember || ''}
+                        onChange={(e) => handleChecklistMemberChange(idx, e.target.value)}
+                        className="flex-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all-300 text-xs"
+                      >
+                        <option value="">Select member...</option>
+                        {assignedUsers.map((userId) => {
+                          const user = allUsers.find((u) => u._id === userId);
+                          return user ? (
+                            <option key={userId} value={userId}>
+                              {user.username}
+                            </option>
+                          ) : null;
+                        })}
+                      </select>
+                    </div>
+                  )}
                 </div>
               ))}
               {checklist.length === 0 && (
                 <p className="text-xs text-slate-400 dark:text-slate-500 italic p-1">No checklist items added.</p>
               )}
-            </div>
-          </div>
-
-          {/* Assigned Users Checklist */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Assign Members</label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-48 overflow-y-auto p-1">
-              {allUsers.map((u) => (
-                <label
-                  key={u._id}
-                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer hover:bg-slate-100/40 dark:hover:bg-slate-850 transition-all ${
-                    assignedUsers.includes(u._id)
-                      ? 'border-blue-500 bg-blue-50/10'
-                      : 'border-slate-200/30 dark:border-slate-800'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={assignedUsers.includes(u._id)}
-                    onChange={() => handleCheckboxUser(u._id)}
-                    className="rounded border-slate-355 text-blue-600 focus:ring-blue-500 h-4 w-4"
-                  />
-                  <div className="h-7 w-7 rounded-full bg-slate-300 flex items-center justify-center text-[10px] font-bold text-white overflow-hidden">
-                    {u.profilePicture ? (
-                      <img
-                        src={u.profilePicture.startsWith('http') ? u.profilePicture : `http://localhost:5000${u.profilePicture}`}
-                        alt={u.username}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      u.username.substring(0, 2).toUpperCase()
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold leading-tight">{u.username}</p>
-                    <span className="text-[9px] text-slate-400 capitalize">{u.role}</span>
-                  </div>
-                </label>
-              ))}
             </div>
           </div>
 
